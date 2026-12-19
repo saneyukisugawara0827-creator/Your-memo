@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="your memo">
+  <link id="apple-icon" rel="apple-touch-icon" href="">
+  <link id="fav-icon" rel="icon" href="">
+  <title>your memo</title>
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-sub: #f1f5f9;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --border-col: #cbd5e1;
+      --accent: #f59e0b;
+    }
+    body.dark-mode {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-sub: #334155;
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --border-col: #475569;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.25s, color 0.25s;
+    }
+    header {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 10px 10px;
+      padding-top: max(10px, env(safe-area-inset-top));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-left { display: flex; flex-direction: column; overflow: hidden; }
+    .title-row { display: flex; align-items: center; gap: 6px; }
+    header h1 { font-size: 15px; white-space: nowrap; }
+    #sync-badge { font-size: 10px; background: rgba(245, 158, 11, 0.25); color: #fbbf24; padding: 1px 6px; border-radius: 8px; }
+    #room-label { font-size: 10px; color: #cbd5e1; font-family: monospace; white-space: nowrap; }
+    .header-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .top-btn { background: rgba(255,255,255,0.18); color: #fff; border: none; padding: 6px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; cursor: pointer; }
+    #room-panel { background: var(--bg-sub); border-bottom: 1px solid var(--border-col); padding: 10px; display: none; flex-direction: column; gap: 8px; }
+    .room-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .room-chip { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-col); border-radius: 14px; padding: 5px 10px; font-size: 11px; font-family: monospace; font-weight: bold; cursor: pointer; }
+    .room-input-row { display: flex; gap: 6px; }
+    #room-num-input { flex: 1; padding: 8px; border: 1px solid var(--border-col); border-radius: 10px; font-size: 16px; font-family: monospace; letter-spacing: 2px; text-align: center; background: var(--bg-card); color: var(--text-main); outline: none; }
+    .act-btn { padding: 8px 12px; border: none; border-radius: 10px; font-size: 12px; font-weight: bold; color: #fff; cursor: pointer; }
+    .tabs { display: flex; background: var(--bg-sub); border-bottom: 1px solid var(--border-col); }
+    .tab-btn { flex: 1; padding: 10px; border: none; background: none; font-size: 13px; font-weight: bold; color: var(--text-sub); cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab-btn.active { color: #f59e0b; border-bottom-color: #f59e0b; background: var(--bg-card); }
+    main { flex: 1; display: flex; flex-direction: column; padding: 12px; overflow: hidden; max-width: 680px; width: 100%; margin: 0 auto; }
+    #note-view { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    #memo-area {
+      flex: 1;
+      width: 100%;
+      padding: 14px;
+      border: 1px solid var(--border-col);
+      border-radius: 14px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 16px;
+      line-height: 1.6;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+    }
+    .note-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #char-count { font-size: 11px; color: var(--text-sub); }
+    #list-view { flex: 1; display: none; flex-direction: column; gap: 10px; overflow: hidden; }
+    .todo-add-row { display: flex; gap: 6px; }
+    #todo-input { flex: 1; padding: 10px 12px; border: 1px solid var(--border-col); border-radius: 12px; background: var(--bg-card); color: var(--text-main); font-size: 16px; outline: none; }
+    #todo-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; }
+    .todo-item { display: flex; align-items: center; justify-content: space-between; background: var(--bg-card); border: 1px solid var(--border-col); padding: 12px; border-radius: 12px; gap: 10px; }
+    .todo-left { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; font-size: 15px; }
+    .todo-item.done .todo-text { text-decoration: line-through; opacity: 0.55; }
+    .todo-del { background: none; border: none; color: #ef4444; font-size: 15px; padding: 2px 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <div class="title-row"><h1>📝 your memo</h1><span id="sync-badge">同期済み</span></div>
+      <span id="room-label">000.00.yourmemo.ID</span>
+    </div>
+    <div class="header-btns">
+      <button id="copy-btn" class="top-btn" type="button">📋コピー</button>
+      <button id="theme-btn" class="top-btn" type="button">🌓</button>
+      <button id="room-btn" class="top-btn" style="background:#f59e0b;" type="button">合言葉</button>
+    </div>
+  </header>
+
+  <div id="room-panel">
+    <div style="font-size:11px;color:var(--text-sub);font-weight:bold;">メモ帳の合言葉履歴（タップで切替）</div>
+    <div id="room-history-list" class="room-list"></div>
+    <div class="room-input-row">
+      <input type="tel" id="room-num-input" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="5桁の数字 (例:12345)">
+      <button id="enter-room-btn" class="act-btn" style="background:#3498db;" type="button">開く</button>
+      <button id="rand-room-btn" class="act-btn" style="background:#2ecc71;" type="button">🎲発行</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button id="tab-note" class="tab-btn active" type="button">📄 フリーメモ</button>
+    <button id="tab-list" class="tab-btn" type="button">☑️ チェックリスト</button>
+  </div>
+
+  <main>
+    <div id="note-view">
+      <textarea id="memo-area" placeholder="ここにメモを入力すると、同じ合言葉の全員とリアルタイムで共有されます..."></textarea>
+      <div class="note-toolbar">
+        <span id="char-count">0 文字</span>
+        <button id="clear-note-btn" class="act-btn" style="background:#ef4444;padding:6px 12px;font-size:11px;" type="button">🗑️ 全消去</button>
+      </div>
+    </div>
+
+    <div id="list-view">
+      <div class="todo-add-row">
+        <input type="text" id="todo-input" placeholder="買い物・タスクを追加..." autocomplete="off">
+        <button id="todo-add-btn" class="act-btn" style="background:#f59e0b;padding:0 16px;" type="button">追加</button>
+      </div>
+      <div id="todo-list"></div>
+    </div>
+  </main>
+
+  <script>
+    (function() {
+      const c = document.createElement("canvas"); c.width = 180; c.height = 180;
+      const g = c.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 180, 180);
+      grad.addColorStop(0, "#f59e0b"); grad.addColorStop(1, "#ea580c");
+      g.fillStyle = grad; g.fillRect(0, 0, 180, 180);
+      g.fillStyle = "#fff"; g.fillRect(46, 38, 88, 104);
+      g.fillStyle = "#f59e0b";
+      [62, 84, 106].forEach(y => g.fillRect(60, y, 60, 8));
+      const u = c.toDataURL("image/png");
+      document.getElementById("apple-icon").href = u; document.getElementById("fav-icon").href = u;
+    })();
+
+    let isDark = localStorage.getItem("yourMemoDark") === "true";
+    if (isDark) document.body.classList.add("dark-mode");
+    document.getElementById("theme-btn").addEventListener("click", () => {
+      isDark = !isDark;
+      document.body.classList.toggle("dark-mode", isDark);
+      localStorage.setItem("yourMemoDark", isDark);
+    });
+
+    const tabNote = document.getElementById("tab-note"), tabList = document.getElementById("tab-list");
+    const noteView = document.getElementById("note-view"), listView = document.getElementById("list-view");
+    tabNote.addEventListener("click", () => {
+      tabNote.classList.add("active"); tabList.classList.remove("active");
+      noteView.style.display = "flex"; listView.style.display = "none";
+    });
+    tabList.addEventListener("click", () => {
+      tabList.classList.add("active"); tabNote.classList.remove("active");
+      listView.style.display = "flex"; noteView.style.display = "none";
+    });
+  </script>
+  <script>
+    function loadScript(src) {
+      return new Promise((res, rej) => {
+        const s = document.createElement("script"); s.src = src; s.onload = res;
+        s.onerror = () => rej(new Error("通信エラー")); document.head.appendChild(s);
+      });
+    }
+    function formatMemoCode(raw) {
+      const digits = String(raw || "").replace(/[^0-9]/g, "");
+      if (digits.length === 0) return "000.00.yourmemo.ID";
+      const padded = digits.padEnd(5, "0").slice(0, 5);
+      return padded.slice(0, 3) + "." + padded.slice(3, 5) + ".yourmemo.ID";
+    }
+    function toDbKey(code) { return code.replace(/\./g, "_"); }
+    function generateRandomCode() {
+      const n1 = Math.floor(Math.random() * 1000).toString().padStart(3, "0");
+      const n2 = Math.floor(Math.random() * 100).toString().padStart(2, "0");
+      return n1 + "." + n2 + ".yourmemo.ID";
+    }
+
+    let noteRef = null, todosRef = null, isRemoteUpdate = false, saveTimer = null;
+    let currentRoom = formatMemoCode(localStorage.getItem("yourMemoId") || "000.00.yourmemo.ID");
+
+    function saveRoomHistory(room) {
+      let list = JSON.parse(localStorage.getItem("yourMemoIdList") || '["000.00.yourmemo.ID"]');
+      if (!list.includes(room)) { list.unshift(room); if (list.length > 8) list.pop(); localStorage.setItem("yourMemoIdList", JSON.stringify(list)); }
+    }
+
+    async function initMemoApp() {
+      const base = "https://www.gstatic" + ".com/firebasejs/10.12.2/";
+      await loadScript(base + "firebase-app-compat.js");
+      await loadScript(base + "firebase-database-compat.js");
+      const pid = "your-chat-d7d75";
+      firebase.initializeApp({
+        apiKey: "AIzaSyCVJhugwwz4xTsFpeTMet9lt63QbC9AFXc",
+        authDomain: pid + ".firebaseapp" + ".com",
+        databaseURL: "https://" + pid + "-default-rtdb.firebaseio" + ".com",
+        projectId: pid, storageBucket: pid + ".firebasestorage" + ".app",
+        messagingSenderId: "980282020352", appId: "1:980282020352:web:437bf0211ce263bea4bee5"
+      });
+      const db = firebase.database();
+      const memoArea = document.getElementById("memo-area"), charCount = document.getElementById("char-count");
+      const syncBadge = document.getElementById("sync-badge"), roomLabel = document.getElementById("room-label");
+      const todoList = document.getElementById("todo-list"), todoInput = document.getElementById("todo-input");
+
+      function updateCharCount() { charCount.textContent = memoArea.value.length + " 文字"; }
+
+      window.openMemoRoom = function(rawRoom) {
+        if (noteRef) noteRef.off();
+        if (todosRef) todosRef.off();
+        currentRoom = formatMemoCode(rawRoom);
+        const dbKey = toDbKey(currentRoom);
+        localStorage.setItem("yourMemoId", currentRoom);
+        saveRoomHistory(currentRoom);
+        roomLabel.textContent = currentRoom;
+
+        noteRef = db.ref("memos/" + dbKey + "/text");
+        noteRef.on("value", snap => {
+          const val = snap.val() || "";
+          if (memoArea.value !== val) {
+            isRemoteUpdate = true;
+            memoArea.value = val;
+            updateCharCount();
+            isRemoteUpdate = false;
+          }
+          syncBadge.textContent = "同期済み";
+        });
+
+        todosRef = db.ref("memos/" + dbKey + "/todos");
+        todosRef.on("value", snap => {
+          todoList.innerHTML = "";
+          const data = snap.val() || {};
+          Object.keys(data).forEach(k => {
+            const item = data[k];
+            const div = document.createElement("div");
+            div.className = "todo-item" + (item.done ? " done" : "");
+            div.innerHTML = '<div class="todo-left"><span>' + (item.done ? "✅" : "⬜") + '</span><span class="todo-text"></span></div><button class="todo-del" type="button">✕</button>';
+            div.querySelector(".todo-text").textContent = item.text;
+            div.querySelector(".todo-left").addEventListener("click", () => todosRef.child(k).update({ done: !item.done }));
+            div.querySelector(".todo-del").addEventListener("click", () => todosRef.child(k).remove());
+            todoList.appendChild(div);
+          });
+        });
+      };
+
+      memoArea.addEventListener("input", () => {
+        updateCharCount();
+        if (isRemoteUpdate || !noteRef) return;
+        syncBadge.textContent = "保存中...";
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          noteRef.set(memoArea.value).then(() => { syncBadge.textContent = "同期済み"; });
+        }, 400);
+      });
+
+      document.getElementById("clear-note-btn").addEventListener("click", () => {
+        if (noteRef && confirm("このメモの内容をすべて消去しますか？")) noteRef.set("");
+      });
+
+      document.getElementById("copy-btn").addEventListener("click", () => {
+        navigator.clipboard.writeText(memoArea.value).then(() => alert("メモの内容をコピーしました！"));
+      });
+
+      function addTodo() {
+        const t = todoInput.value.trim();
+        if (!t || !todosRef) return;
+        todosRef.push({ text: t, done: false });
+        todoInput.value = "";
+      }
+      document.getElementById("todo-add-btn").addEventListener("click", addTodo);
+      todoInput.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addTodo(); } });
+
+      const roomPanel = document.getElementById("room-panel"), roomNumInput = document.getElementById("room-num-input");
+      document.getElementById("room-btn").addEventListener("click", () => {
+        const open = roomPanel.style.display === "flex";
+        if (!open) {
+          const listEl = document.getElementById("room-history-list"); listEl.innerHTML = "";
+          JSON.parse(localStorage.getItem("yourMemoIdList") || '["000.00.yourmemo.ID"]').forEach(r => {
+            const b = document.createElement("button"); b.type = "button"; b.className = "room-chip"; b.textContent = r;
+            b.addEventListener("click", () => { window.openMemoRoom(r); roomPanel.style.display = "none"; });
+            listEl.appendChild(b);
+          });
+          roomNumInput.value = ""; roomPanel.style.display = "flex"; roomNumInput.focus();
+        } else { roomPanel.style.display = "none"; }
+      });
+
+      function enterRoom() {
+        const v = roomNumInput.value.trim();
+        if (!v) return;
+        window.openMemoRoom(v); roomPanel.style.display = "none"; roomNumInput.value = "";
+      }
+      document.getElementById("enter-room-btn").addEventListener("click", enterRoom);
+      roomNumInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); enterRoom(); } });
+
+      document.getElementById("rand-room-btn").addEventListener("click", () => {
+        const code = generateRandomCode();
+        window.openMemoRoom(code); roomPanel.style.display = "none";
+        alert("新しいメモ帳IDを発行しました：\n\n【 " + code + " 】\n\n5桁の数字（" + code.replace(/[^0-9]/g, "") + "）を共有相手に教えてください！");
+      });
+
+      window.openMemoRoom(currentRoom);
+    }
+    initMemoApp();
+  </script>
+</body>
+</html>
